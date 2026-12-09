@@ -293,18 +293,21 @@ func (t Template) RunProvisioner(siteName string, input TemplateInput, becomeUse
 	if errWrite != nil {
 		return errWrite
 	}
+	envVars := validatedInput.GetEnvironmentalVars()
 	cmdMain := provisionerPath
 	cmdArgs := []string{}
 	if becomeUser != "" {
+		// sudo-rs ignores -E, so the inputs are handed to the provisioner with env instead
 		cmdMain = "sudo"
-		cmdArgs = []string{"-E", "-u", becomeUser, provisionerPath}
+		cmdArgs = append([]string{"-u", becomeUser, "--", "env"}, envVars...)
+		cmdArgs = append(cmdArgs, provisionerPath)
 	}
 	cmd := exec.Command(cmdMain, cmdArgs...)
 	cmd.Env = []string{
 		"HOME=" + os.Getenv("HOME"),
 		"PATH=" + os.Getenv("PATH"),
 	}
-	cmd.Env = append(cmd.Env, validatedInput.GetEnvironmentalVars()...)
+	cmd.Env = append(cmd.Env, envVars...)
 	cmd.Dir = tmpDir
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
